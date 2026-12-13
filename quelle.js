@@ -1,9 +1,9 @@
 const lernzettelData = [
  {
-    "id": "2",
-    "titel": "Klassenarbeit 2026-11",
-    "fach": "Politik",
+    "id": "1",
+    "titel": "Ableitung Klassenarbeit 2026-12",
+    "fach": "Mathe",
     "beschreibung": "Alles für die KA",
-    "dateiUrl": "politik-lernzettel.html"
+    "dateiUrl": "Ableitung.html"
   }
 ];
