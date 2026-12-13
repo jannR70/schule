@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ableiten verstehen</title>
+<style>
+:root{
+  --bg:#f6f4ef;--card:#ffffff;--ink:#1d2330;--muted:#5d6678;--line:#ddd8cc;--grid:#e6e2d8;
+  --accent:#e4572e;--teal:#1b7f79;--blue:#2f5fd0;--ok:#1c8a4a;--bad:#c23b3b;--soft:#f0ece2;--hl:#fff1c2;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12151c;--card:#1b202b;--ink:#e9ecf3;--muted:#9aa4b8;--line:#2d3445;--grid:#262c3a;
+  --accent:#ff7a50;--teal:#3cc4ba;--blue:#7ea2ff;--ok:#4cd18a;--bad:#ff7b7b;--soft:#242b39;--hl:#4a3f12;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+sup{font-size:.7em;line-height:0}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:980px;margin:auto;display:flex;gap:12px;align-items:center;padding:8px 16px}
+.top nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.top nav a{white-space:nowrap;color:var(--muted);text-decoration:none;font-size:14px;padding:5px 10px;border-radius:99px}
+.top nav a:hover{background:var(--soft)}
+.top nav a.act{background:var(--ink);color:var(--bg)}
+.prog{font-size:12px;color:var(--muted);min-width:110px;text-align:right}
+.bar{height:6px;background:var(--soft);border-radius:9px;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s}
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .txt{position:relative;max-width:980px;margin:auto;padding:70px 16px 60px}
+.hero h1{font-size:clamp(34px,7vw,60px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}
+.hero p{max-width:560px;font-size:19px;color:var(--muted);margin:0 0 20px}
+.hero .go{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:11px 22px;border-radius:99px;font-weight:600}
+main{max-width:980px;margin:auto;padding:24px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 24px;margin:22px 0;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.card h2{margin:0 0 6px;font-size:27px;letter-spacing:-.01em;display:flex;gap:12px;align-items:center}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-size:17px;flex:none}
+.card h3{margin:22px 0 8px;font-size:19px}
+.lead{color:var(--muted);margin:0 0 14px}
+.rule{background:var(--hl);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:19px}
+.rule small{display:block;font-size:15px;color:var(--muted)}
+.fx{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+canvas.gr{width:100%;aspect-ratio:16/9;max-height:380px;background:var(--card);border:1px solid var(--line);border-radius:12px;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:10px 0}
+.ctl label{display:flex;gap:8px;align-items:center;font-size:15px}
+.ctl input[type=range]{width:150px;accent-color:var(--accent)}
+.ctl b.v{min-width:30px;display:inline-block}
+.read{background:var(--soft);border-radius:10px;padding:10px 14px;margin:8px 0;font-size:16px;min-height:48px}
+button{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:99px;transition:transform .12s,background .2s}
+button:hover{background:var(--soft)}button:active{transform:scale(.96)}
+button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stepper{background:var(--soft);border-radius:14px;padding:16px;margin:14px 0}
+.stepper .cap{min-height:52px;font-size:16px}
+.stepper .formula{font-size:30px;text-align:center;padding:18px 6px;font-family:Georgia,serif;overflow-x:auto}
+.formula.swap{animation:swap .45s ease}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hl{background:var(--hl);border-radius:6px;padding:0 6px;color:var(--accent);font-weight:700}
+.fly{display:inline-block;animation:fly .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes fly{from{transform:translateX(70px);opacity:0}to{transform:none;opacity:1}}
+.pop{display:inline-block;animation:pop .55s}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .3s}
+.dots i.on{background:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 14px;margin:4px;font-size:26px}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.pair{margin:8px 0;font-size:26px}.pair .ar{color:var(--muted);margin:0 8px}
+.machine{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:16px 0;text-align:center}
+.machine .box{border:3px solid var(--ink);border-radius:16px;padding:12px 18px;background:var(--soft);font-weight:600}
+.machine .gear{font-size:34px;display:inline-block}
+.machine.run .gear{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.machine .chip{min-width:110px;min-height:54px;font-size:28px}
+.machine .out{border-color:var(--ok);opacity:0}
+.machine .out.show{opacity:1;animation:pop .6s}
+.mini{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;margin:8px 0}
+.mini .mq{font-size:20px;min-width:230px}
+input.ans{font:inherit;font-size:18px;width:160px;padding:6px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input.ans:focus{outline:none;border-color:var(--blue)}
+.fb{font-size:15px;flex:1 1 200px}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.mini.done{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+.minihead{font-size:14px;color:var(--muted);margin-top:16px}
+.errs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.err{border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:var(--soft)}
+.err .bad{color:var(--bad)}.err .good{color:var(--ok);max-height:0;opacity:0;overflow:hidden;transition:all .4s}
+.err.open .good{max-height:160px;opacity:1;margin-top:8px}
+.err small{color:var(--muted);display:block;margin-top:6px}.err.open small{display:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.qbox{background:var(--soft);border-radius:14px;padding:18px;margin-top:10px}
+.qf{font-size:30px;font-family:Georgia,serif;margin-bottom:10px;overflow-x:auto}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin-top:12px}
+.stats b{color:var(--ink);font-size:20px}
+.expl{margin-top:10px;font-size:16px}.expl div{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left}
+th{color:var(--muted);font-weight:600;font-size:14px}
+td.f{font-family:Georgia,serif;font-size:19px}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:20px}
+.pulse{animation:pop .5s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:560px){.card{padding:20px 14px}.machine{grid-template-columns:1fr}.prog{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <nav id="nav">
+    <a href="#s0">Start</a><a href="#s1">Grundregel</a><a href="#s2">Zahl</a><a href="#s3">ax</a><a href="#s4">x allein</a>
+    <a href="#s5">Potenz</a><a href="#s6">Faktor</a><a href="#s7">Summe</a><a href="#s8">f &amp; f′</a><a href="#s9">Fehler</a><a href="#s10">Üben</a><a href="#s11">Spickzettel</a>
+  </nav>
+  <div class="prog"><span id="pgTxt"></span><div class="bar"><i id="pgBar"></i></div></div>
+</div></header>
+
+<div class="hero"><canvas id="cvHero"></canvas>
+  <div class="txt">
+    <h1>Ableiten –<br>Schritt für Schritt</h1>
+    <p>Alle Regeln, die du brauchst, mit Animationen zum Ausprobieren und kleinen Aufgaben zum Mitrechnen.</p>
+    <a class="go" href="#s0">Los geht's</a>
+  </div>
+</div>
+
+<main>
+
+<section class="card" id="s0">
+  <h2><span class="num">0</span>Was ist eine Ableitung?</h2>
+  <p class="lead">Eine Funktion wie <span class="fx">f(x) = x<sup>2</sup></span> zeichnet eine Kurve. Die Ableitung sagt dir, <b>wie steil die Kurve an jeder Stelle ist</b>. Das nennt man die <b>Steigung</b>.</p>
+  <canvas class="gr" id="cvIntro"></canvas>
+  <div class="ctl">
+    <label>Stelle x: <input type="range" id="i_x" min="-2" max="2" step="0.1" value="1"><b class="v" id="i_xv"></b></label>
+    <label>Abstand h: <input type="range" id="i_h" min="0.05" max="3" step="0.05" value="2.5"><b class="v" id="i_hv"></b></label>
+    <button class="pri" id="i_play">▶ h gegen 0 schieben</button>
+  </div>
+  <div class="read" id="i_out"></div>
+  <p>Die <b style="color:var(--accent)">orange Gerade</b> geht durch zwei Punkte der Kurve. Wenn du <i>h</i> immer kleiner machst, rücken die Punkte zusammen und die Gerade wird zur <b style="color:var(--teal)">Tangente</b>. Ihre Steigung ist genau die Ableitung.</p>
+  <div class="rule">Steigung positiv → Kurve geht hoch ↗ &nbsp;|&nbsp; Steigung 0 → waagerecht → &nbsp;|&nbsp; Steigung negativ → Kurve geht runter ↘</div>
+</section>
+
+<section class="card" id="s1">
+  <h2><span class="num">1</span>Die Grundregel: f(x) → f′(x)</h2>
+  <p class="lead">Aus der Funktion <span class="fx">f(x)</span> wird beim Ableiten eine neue Funktion <span class="fx">f′(x)</span>. Man liest das „f Strich von x“.</p>
+  <div class="rule">f(x) &nbsp;→&nbsp; f′(x)<small>Funktion rein – Ableitung raus. Dafür gibt es feste Regeln, die du gleich alle kennenlernst.</small></div>
+  <h3>Die Ableitungsmaschine</h3>
+  <p class="lead">Wähle eine Funktion und schick sie durch die Maschine.</p>
+  <div class="seg" id="mSel"></div>
+  <div class="machine" id="mach">
+    <div><div class="chip" id="mIn"></div></div>
+    <div class="box"><span class="gear">⚙️</span><br>ableiten</div>
+    <div><div class="chip out" id="mOut"></div></div>
+  </div>
+  <div class="btns"><button class="pri" id="mGo">Ableiten!</button></div>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="num">2</span>Zahl ohne x → 0</h2>
+  <div class="rule">f(x) = 1 &nbsp;→&nbsp; f′(x) = 0<small>Eine Zahl ohne x ist beim Ableiten immer 0.</small></div>
+  <p>Warum? Eine Zahl ohne x ist eine <b>waagerechte Gerade</b>. Sie steigt nie, die Steigung ist überall 0. Ändere die Zahl und lass den Punkt wandern.</p>
+  <canvas class="gr" id="cvC"></canvas>
+  <div class="ctl">
+    <label>Zahl c: <input type="range" id="cC" min="-4" max="5" step="1" value="3"><b class="v" id="cCv"></b></label>
+    <label>Stelle x: <input type="range" id="xC"></label>
+    <button id="pC">▶ Punkt wandern lassen</button>
+  </div>
+  <div class="read" id="oC"></div>
+  <div class="minihead">Probier es selbst:</div>
+  <div id="mC"></div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="num">3</span>Ableiten von ax → a</h2>
+  <div class="rule">f(x) = 2x &nbsp;→&nbsp; f′(x) = 2<small>Beim Ableiten bleibt die Zahl vor dem x übrig.</small></div>
+  <p>Das ist eine <b>Gerade durch den Nullpunkt</b>. Ihre Steigung ist überall gleich, nämlich die Zahl vor dem x. Dreh an <i>a</i> und schau, wie sich die Steigung ändert.</p>
+  <canvas class="gr" id="cvL"></canvas>
+  <div class="ctl">
+    <label>Zahl a: <input type="range" id="aL" min="-3" max="3" step="1" value="2"><b class="v" id="aLv"></b></label>
+    <label>Stelle x: <input type="range" id="xL"></label>
+    <button id="pL">▶ Punkt wandern lassen</button>
+  </div>
+  <div class="read" id="oL"></div>
+  <div class="minihead">Probier es selbst:</div>
+  <div id="mL"></div>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="num">4</span>Was passiert mit dem x?</h2>
+  <div class="rule">f(x) = x &nbsp;→&nbsp; f′(x) = 1<small>Wenn nur ein x da ist, wird daraus eine Eins.</small></div>
+  <p>Das ist der Sonderfall von <span class="fx">ax</span> mit <span class="fx">a = 1</span>: Steht keine Zahl vor dem x, ist es die 1. Beweis in Zeitlupe:</p>
+  <div class="stepper" id="stX">
+    <div class="cap"></div><div class="formula"></div><div class="dots"></div>
+    <div class="btns"><button data-act="reset">⟲</button><button data-act="prev">◀ Zurück</button><button class="pri" data-act="next">Weiter ▶</button><button data-act="play">▶ Abspielen</button></div>
+  </div>
+  <canvas class="gr" id="cvX"></canvas>
+  <div class="ctl"><label>Stelle x: <input type="range" id="xX"></label><button id="pX">▶ Punkt wandern lassen</button></div>
+  <div class="read" id="oX"></div>
+  <div class="minihead">Probier es selbst:</div>
+  <div id="mX"></div>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="num">5</span>Potenzregel</h2>
+  <div class="rule">f(x) = x<sup>4</sup> &nbsp;→&nbsp; f′(x) = 4x<sup>4−1</sup> = 4x<sup>3</sup><small>Die Potenz wird vor das x gestellt, im Exponenten rechnest du minus eins.</small></div>
+  <h3>Die Regel in Zeitlupe</h3>
+  <div class="ctl"><label>Exponent n: <input type="range" id="nPS" min="2" max="8" step="1" value="4"><b class="v" id="nPSv"></b></label></div>
+  <div class="stepper" id="stP">
+    <div class="cap"></div><div class="formula"></div><div class="dots"></div>
+    <div class="btns"><button data-act="reset">⟲</button><button data-act="prev">◀ Zurück</button><button class="pri" data-act="next">Weiter ▶</button><button data-act="play">▶ Abspielen</button></div>
+  </div>
+  <h3>Und im Schaubild</h3>
+  <canvas class="gr" id="cvP"></canvas>
+  <div class="ctl">
+    <label>Exponent n: <input type="range" id="nP" min="1" max="5" step="1" value="2"><b class="v" id="nPv"></b></label>
+    <label>Stelle x: <input type="range" id="xP"></label>
+    <button id="pP">▶ Punkt wandern lassen</button>
+  </div>
+  <div class="read" id="oP"></div>
+  <div class="minihead">Probier es selbst:</div>
+  <div id="mP"></div>
+</section>
+
+<section class="card" id="s6">
+  <h2><span class="num">6</span>Faktorregel</h2>
+  <div class="rule">f(x) = 4x<sup>3</sup> &nbsp;→&nbsp; f′(x) = 4 · 3x<sup>2</sup> = 12x<sup>2</sup><small>Ein konstanter Faktor (eine Zahl, die mit der Potenz multipliziert wird) bleibt beim Ableiten erhalten.</small></div>
+  <div class="ctl">
+    <label>Faktor a: <input type="range" id="aFS" min="2" max="9" step="1" value="4"><b class="v" id="aFSv"></b></label>
+    <label>Exponent n: <input type="range" id="nFS" min="2" max="5" step="1" value="3"><b class="v" id="nFSv"></b></label>
+  </div>
+  <div class="stepper" id="stF">
+    <div class="cap"></div><div class="formula"></div><div class="dots"></div>
+    <div class="btns"><button data-act="reset">⟲</button><button data-act="prev">◀ Zurück</button><button class="pri" data-act="next">Weiter ▶</button><button data-act="play">▶ Abspielen</button></div>
+  </div>
+  <h3>Der Faktor macht die Kurve steiler</h3>
+  <canvas class="gr" id="cvF"></canvas>
+  <div class="ctl">
+    <label>Faktor a: <input type="range" id="aF" min="1" max="4" step="1" value="2"><b class="v" id="aFv"></b></label>
+    <label>Exponent n: <input type="range" id="nF" min="2" max="4" step="1" value="2"><b class="v" id="nFv"></b></label>
+    <label>Stelle x: <input type="range" id="xF"></label>
+    <button id="pF">▶ Punkt wandern lassen</button>
+  </div>
+  <div class="read" id="oF"></div>
+  <div class="minihead">Probier es selbst:</div>
+  <div id="mF"></div>
+</section>
+
+<section class="card" id="s7">
+  <h2><span class="num">7</span>Summenregel</h2>
+  <div class="rule">f(x) = 2x + x<sup>3</sup> &nbsp;→&nbsp; f′(x) = 2 + 3x<sup>2</sup><small>Jeder Teil der Funktion wird einzeln abgeleitet.</small></div>
+  <p class="lead">Such dir ein Beispiel aus:</p>
+  <div class="seg" id="sumSel"></div>
+  <div class="stepper" id="stS">
+    <div class="cap"></div><div class="formula"></div><div class="dots"></div>
+    <div class="btns"><button data-act="reset">⟲</button><button data-act="prev">◀ Zurück</button><button class="pri" data-act="next">Weiter ▶</button><button data-act="play">▶ Abspielen</button></div>
+  </div>
+  <div class="minihead">Probier es selbst:</div>
+  <div id="mS"></div>
+</section>
+
+<section class="card" id="s8">
+  <h2><span class="num">8</span>f und f′ zusammen betrachtet</h2>
+  <p class="lead">Die <b style="color:var(--blue)">blaue Kurve</b> ist f, die <b style="color:var(--teal)">grüne Kurve</b> ist die Ableitung f′. Die Höhe der grünen Kurve ist immer die Steigung der blauen. Verschiebe den Punkt und achte darauf.</p>
+  <div class="seg" id="gSel"></div>
+  <canvas class="gr" id="cvG"></canvas>
+  <div class="ctl"><label>Stelle x: <input type="range" id="xG"></label><button id="pG">▶ Punkt wandern lassen</button></div>
+  <div class="read" id="oG"></div>
+</section>
+
+<section class="card" id="s9">
+  <h2><span class="num">9</span>Typische Fehler</h2>
+  <p class="lead">Tippe auf eine Karte, um die richtige Lösung aufzudecken.</p>
+  <div class="errs">
+    <div class="err" tabindex="0"><div class="bad">❌ f(x) = 7 → f′(x) = 7</div><div class="good">✅ f′(x) = 0. Zahl ohne x wird immer 0.</div><small>Tippen zum Aufdecken</small></div>
+    <div class="err" tabindex="0"><div class="bad">❌ f(x) = x<sup>4</sup> → f′(x) = 4x<sup>4</sup></div><div class="good">✅ f′(x) = 4x<sup>3</sup>. Im Exponenten minus 1 nicht vergessen.</div><small>Tippen zum Aufdecken</small></div>
+    <div class="err" tabindex="0"><div class="bad">❌ f(x) = x → f′(x) = 0</div><div class="good">✅ f′(x) = 1. Ein einzelnes x wird zur Eins.</div><small>Tippen zum Aufdecken</small></div>
+    <div class="err" tabindex="0"><div class="bad">❌ f(x) = 4x<sup>3</sup> → f′(x) = 4x<sup>2</sup></div><div class="good">✅ f′(x) = 12x<sup>2</sup>. Die 4 bleibt, die 3 kommt davor: 4 · 3 = 12.</div><small>Tippen zum Aufdecken</small></div>
+    <div class="err" tabindex="0"><div class="bad">❌ f(x) = 2x + x<sup>3</sup> → f′(x) = 2x + 3x<sup>2</sup></div><div class="good">✅ f′(x) = 2 + 3x<sup>2</sup>. Auch 2x muss abgeleitet werden, das gibt 2.</div><small>Tippen zum Aufdecken</small></div>
+    <div class="err" tabindex="0"><div class="bad">❌ f(x) = x<sup>2</sup> + 5 → f′(x) = 2x + 5</div><div class="good">✅ f′(x) = 2x. Die 5 hat kein x und wird zu 0.</div><small>Tippen zum Aufdecken</small></div>
+  </div>
+</section>
+
+<section class="card" id="s10">
+  <h2><span class="num">10</span>Übungsmodus</h2>
+  <p class="lead">Unendlich viele Aufgaben. Schreibe z. B. <code>3x^2 + 2</code> oder <code>3x²+2</code>.</p>
+  <div class="seg" id="lvSel">
+    <button data-l="1" class="sel">1 · Grundregeln</button><button data-l="2">2 · Potenzregel</button><button data-l="3">3 · Faktorregel</button><button data-l="4">4 · Summenregel</button><button data-l="mix">Mix</button>
+  </div>
+  <div class="qbox" id="qbox">
+    <div class="qf" id="qf"></div>
+    <div class="qrow">
+      <span class="fx" style="font-size:22px">f′(x) =</span>
+      <input class="ans" id="qin" autocomplete="off" placeholder="deine Antwort">
+      <button class="pri" id="qchk">Prüfen</button>
+      <button id="qhint">Tipp</button>
+      <button id="qsol">Lösung</button>
+      <button id="qnext">Nächste ▶</button>
+    </div>
+    <div class="fb" id="qfb" style="margin-top:10px"></div>
+    <div class="expl" id="qexp"></div>
+  </div>
+  <div class="stats"><span>Richtig <b id="stOk">0</b></span><span>Versuche <b id="stTry">0</b></span><span>Serie 🔥 <b id="stStreak">0</b></span></div>
+</section>
+
+<section class="card" id="s11">
+  <h2><span class="num">11</span>Spickzettel</h2>
+  <table>
+    <tr><th>Regel</th><th>f(x)</th><th>f′(x)</th><th>Merksatz</th></tr>
+    <tr><td>Zahl ohne x</td><td class="f">5</td><td class="f">0</td><td>Zahl ohne x wird 0</td></tr>
+    <tr><td>Nur x</td><td class="f">x</td><td class="f">1</td><td>Ein x wird zur 1</td></tr>
+    <tr><td>Zahl · x</td><td class="f">2x</td><td class="f">2</td><td>Die Zahl vor dem x bleibt</td></tr>
+    <tr><td>Potenzregel</td><td class="f">x<sup>4</sup></td><td class="f">4x<sup>3</sup></td><td>Exponent nach vorne, Exponent − 1</td></tr>
+    <tr><td>Faktorregel</td><td class="f">4x<sup>3</sup></td><td class="f">12x<sup>2</sup></td><td>Faktor bleibt, mit dem Exponenten malnehmen</td></tr>
+    <tr><td>Summenregel</td><td class="f">2x + x<sup>3</sup></td><td class="f">2 + 3x<sup>2</sup></td><td>Jeden Teil einzeln ableiten</td></tr>
+  </table>
+</section>
+
+</main>
+<footer>Du hast alle Regeln geschafft. Jetzt noch ein paar Aufgaben im Übungsmodus. 💪</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const num=v=>String(+v.toFixed(2)).replace('.',',').replace('-','−');
+const sup=n=>n===1?'':`<sup>${n}</sup>`;
+function term(c,n,first){
+  const a=Math.abs(c);
+  const body=n===0?String(a):(a===1?'':a)+'x'+sup(n);
+  if(first)return (c<0?'−':'')+body;
+  return ' '+(c<0?'−':'+')+' '+body;
+}
+function poly(ts){const arr=ts.filter(t=>t.c!==0);return arr.length?arr.map((t,i)=>term(t.c,t.n,i===0)).join(''):'0';}
+const deriv=ts=>ts.map(t=>({c:t.c*t.n,n:Math.max(t.n-1,0)})).filter(t=>t.c!==0);
+const evalP=(ts,x)=>ts.reduce((s,t)=>s+t.c*Math.pow(x,t.n),0);
+const RN=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+/* ---------- Theme & Animationsschleife ---------- */
+let theme={};
+function readTheme(){const cs=getComputedStyle(document.documentElement);['ink','muted','grid','blue','accent','teal','ok','line'].forEach(n=>theme[n]=cs.getPropertyValue('--'+n).trim());}
+readTheme();
+const C=n=>theme[n]||n;
+const graphs=[];
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readTheme();graphs.forEach(g=>g.draw());});
+const tickers=[];let last=performance.now();
+(function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;tickers.forEach(f=>f(dt));requestAnimationFrame(loop);})(last);
+
+/* ---------- Graph ---------- */
+class Graph{
+  constructor(cv,o){this.cv=cv;this.o=o;this.ctx=cv.getContext('2d');this.draw=()=>{};this.fit();graphs.push(this);
+    new ResizeObserver(()=>{this.fit();this.draw();}).observe(cv);}
+  fit(){const r=this.cv.getBoundingClientRect(),d=window.devicePixelRatio||1;this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);}
+  X(x){return(x-this.o.x0)/(this.o.x1-this.o.x0)*this.w}
+  Y(y){return this.h-(y-this.o.y0)/(this.o.y1-this.o.y0)*this.h}
+  clear(){this.ctx.clearRect(0,0,this.w,this.h)}
+  seg(x1,y1,x2,y2,col,w,dash){const c=this.ctx;c.beginPath();c.setLineDash(dash||[]);c.strokeStyle=C(col);c.lineWidth=w||1;c.moveTo(this.X(x1),this.Y(y1));c.lineTo(this.X(x2),this.Y(y2));c.stroke();c.setLineDash([]);}
+  axes(){const o=this.o,c=this.ctx;
+    const stp=r=>r>40?10:r>20?5:r>10?2:1;
+    const sx=stp(o.x1-o.x0),sy=stp(o.y1-o.y0);
+    c.font='11px system-ui';c.fillStyle=C('muted');c.textAlign='center';
+    for(let x=Math.ceil(o.x0/sx)*sx;x<=o.x1;x+=sx){this.seg(x,o.y0,x,o.y1,'grid',1);if(x!==0)c.fillText(x,this.X(x),Math.min(this.h-4,Math.max(12,this.Y(0)+14)));}
+    c.textAlign='right';
+    for(let y=Math.ceil(o.y0/sy)*sy;y<=o.y1;y+=sy){this.seg(o.x0,y,o.x1,y,'grid',1);if(y!==0)c.fillText(y,Math.max(24,Math.min(this.w-4,this.X(0)-5)),this.Y(y)+4);}
+    this.seg(o.x0,0,o.x1,0,'muted',1.5);this.seg(0,o.y0,0,o.y1,'muted',1.5);}
+  fn(f,col,w){const c=this.ctx,o=this.o;c.beginPath();c.strokeStyle=C(col);c.lineWidth=w||3;c.lineJoin='round';let pen=false;
+    for(let i=0;i<=300;i++){const x=o.x0+(o.x1-o.x0)*i/300,y=f(x);if(!isFinite(y)||Math.abs(y)>1e4){pen=false;continue;}
+      const px=this.X(x),py=this.Y(y);pen?c.lineTo(px,py):c.moveTo(px,py);pen=true;}c.stroke();}
+  tangent(px,py,m,col){this.seg(this.o.x0,py+m*(this.o.x0-px),this.o.x1,py+m*(this.o.x1-px),col,2.2,[7,5]);}
+  pt(x,y,col,r){const c=this.ctx;c.beginPath();c.fillStyle=C(col);c.arc(this.X(x),this.Y(y),r||7,0,7);c.fill();c.lineWidth=2;c.strokeStyle='#fff';c.stroke();}
+  tri(px,py,m){const c=this.ctx;this.seg(px,py,px+1,py,'accent',1.5,[3,3]);this.seg(px+1,py,px+1,py+m,'accent',1.5,[3,3]);
+    c.fillStyle=C('accent');c.font='bold 12px system-ui';c.textAlign='center';c.fillText('1',this.X(px+.5),this.Y(py)+15);
+    c.textAlign='left';c.fillText('Steigung '+num(m),this.X(px+1)+6,this.Y(py+m/2)+4);}
+  txt(s,x,y,col,al){const c=this.ctx;c.fillStyle=C(col);c.font='bold 14px system-ui';c.textAlign=al||'left';c.fillText(s,x,y);}
+}
+
+/* ---------- Hero ---------- */
+(function(){
+  const g=new Graph($('#cvHero'),{x0:-7,x1:7,y0:-1.5,y1:9});let t=0,px=1.5;
+  g.draw=()=>{g.clear();g.ctx.globalAlpha=.55;const f=x=>x*x/5.5,m=px*2/5.5;
+    g.fn(f,'blue',4);g.tangent(px,f(px),m,'accent');g.pt(px,f(px),'accent',9);g.ctx.globalAlpha=1;};
+  if(!reduce)tickers.push(dt=>{t+=dt;px=5.2*Math.sin(t*.55);g.draw();});
+})();
+
+/* ---------- Einleitung: Sekante -> Tangente ---------- */
+(function(){
+  const g=new Graph($('#cvIntro'),{x0:-3.5,x1:4.5,y0:-1.5,y1:10});
+  const sx=$('#i_x'),sh=$('#i_h'),out=$('#i_out'),btn=$('#i_play');let anim=false;
+  const f=x=>x*x;
+  g.draw=()=>{const x=+sx.value,h=+sh.value;$('#i_xv').textContent=num(x);$('#i_hv').textContent=num(h);
+    g.clear();g.axes();g.fn(f,'blue',3);
+    const m=2*x;g.tangent(x,f(x),m,'teal');
+    const sec=(f(x+h)-f(x))/h;g.seg(g.o.x0,f(x)+sec*(g.o.x0-x),g.o.x1,f(x)+sec*(g.o.x1-x),'accent',2.5);
+    g.pt(x,f(x),'accent');g.pt(x+h,f(x+h),'accent',5);
+    out.innerHTML=`Steigung der orangen Geraden: (f(x+h) − f(x)) / h = <b style="color:var(--accent)">${num(sec)}</b><br>Echte Steigung bei x = ${num(x)} (Ableitung f′(x) = 2x): <b style="color:var(--teal)">${num(m)}</b>`;};
+  sx.oninput=sh.oninput=()=>{anim=false;g.draw();};
+  btn.onclick=()=>{sh.value=3;anim=true;g.draw();};
+  tickers.push(dt=>{if(!anim)return;let h=+sh.value;h=Math.max(.05,h-dt*(h>.8?1:.45));sh.value=h;if(h<=.05)anim=false;g.draw();});
+})();
+
+/* ---------- Ableitungsmaschine ---------- */
+(function(){
+  const P=[[{c:5,n:0}],[{c:3,n:1}],[{c:1,n:4}],[{c:2,n:1},{c:1,n:3}]];let cur=0;
+  const sel=$('#mSel'),inn=$('#mIn'),out=$('#mOut'),mach=$('#mach');
+  function pick(i){cur=i;[...sel.children].forEach((b,k)=>b.classList.toggle('sel',k===i));inn.innerHTML=poly(P[i]);out.classList.remove('show');out.innerHTML='';}
+  P.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML='f(x) = '+poly(p);b.onclick=()=>pick(i);sel.appendChild(b);});
+  $('#mGo').onclick=()=>{out.classList.remove('show');mach.classList.add('run');
+    setTimeout(()=>{mach.classList.remove('run');out.innerHTML=poly(deriv(P[cur]));void out.offsetWidth;out.classList.add('show');},1100);};
+  pick(0);
+})();
+
+/* ---------- Demo-Fabrik ---------- */
+function demo(id,cfg){
+  const cv=$('#cv'+id),sl=$('#x'+id),btn=$('#p'+id),out=$('#o'+id);
+  const g=new Graph(cv,cfg.view);const st={px:cfg.px0??1,play:false,t:0};
+  const [xa,xb]=cfg.xr;sl.min=xa;sl.max=xb;sl.step=.1;sl.value=st.px;
+  g.draw=()=>{if(cfg.viewFn)g.o=cfg.viewFn();const {f,df}=cfg.get();g.clear();g.axes();g.fn(f,'blue',3);
+    const y=f(st.px),m=df(st.px);g.tangent(st.px,y,m,'accent');g.tri(st.px,y,m);g.pt(st.px,y,'accent');out.innerHTML=cfg.read(st.px,y,m);};
+  sl.oninput=()=>{st.play=false;btn.textContent='▶ Punkt wandern lassen';st.px=+sl.value;g.draw();};
+  btn.onclick=()=>{st.play=!st.play;btn.textContent=st.play?'⏸ Stopp':'▶ Punkt wandern lassen';};
+  tickers.push(dt=>{if(!st.play)return;st.t+=dt;st.px=(xa+xb)/2+(xb-xa)/2*Math.sin(st.t*.9);sl.value=st.px;g.draw();});
+  return g;
+}
+function bind(id,cb){const s=$('#'+id),v=$('#'+id+'v');const f=()=>{if(v)v.textContent=s.value;cb&&cb();};s.addEventListener('input',f);if(v)v.textContent=s.value;}
+
+const dC=demo('C',{view:{x0:-4,x1:4,y0:-6,y1:6},xr:[-3.5,3.5],
+  get:()=>{const c=+$('#cC').value;return{f:x=>c,df:x=>0}},
+  read:(x)=>`f(x) = ${num(+$('#cC').value)} → an der Stelle x = ${num(x)} ist die Steigung <b>0</b>. Die Gerade ist waagerecht.`});
+bind('cC',()=>dC.draw());
+
+const dL=demo('L',{view:{x0:-4,x1:4,y0:-8,y1:8},xr:[-2.5,2.5],
+  get:()=>{const a=+$('#aL').value;return{f:x=>a*x,df:x=>a}},
+  read:(x)=>{const a=+$('#aL').value;return `f(x) = ${a}x → f′(x) = <b>${a}</b>. Die Steigung ist überall gleich, nämlich die Zahl vor dem x.`}});
+bind('aL',()=>dL.draw());
+
+demo('X',{view:{x0:-4,x1:4,y0:-5,y1:5},xr:[-3.5,3.5],
+  get:()=>({f:x=>x,df:x=>1}),
+  read:()=>`f(x) = x → f′(x) = <b>1</b>. Die Gerade steigt bei jedem Schritt nach rechts genau einen Schritt nach oben.`});
+
+const dP=demo('P',{view:{x0:-3,x1:3,y0:-3,y1:9},xr:[-2.5,2.5],px0:1.2,
+  viewFn:()=>{const n=+$('#nP').value,y1=Math.max(6,Math.pow(2.3,n));return{x0:-3,x1:3,y0:-.3*y1,y1}},
+  get:()=>{const n=+$('#nP').value;return{f:x=>Math.pow(x,n),df:x=>n*Math.pow(x,n-1)}},
+  read:(x,y,m)=>{const n=+$('#nP').value;return `f(x) = x${sup(n)} → f′(x) = ${n}·x${sup(n-1)||'<sup>0</sup>'}<br>Bei x = ${num(x)}: ${n} · ${num(x)}${sup(n-1)||'<sup>0</sup>'} = <b>${num(m)}</b>`}});
+bind('nP',()=>dP.draw());
+
+const dF=demo('F',{view:{x0:-2.5,x1:2.5,y0:-4,y1:12},xr:[-1.6,1.6],px0:1,
+  viewFn:()=>{const a=+$('#aF').value,n=+$('#nF').value,y1=Math.max(5,a*Math.pow(1.8,n));return{x0:-2.5,x1:2.5,y0:-.3*y1,y1}},
+  get:()=>{const a=+$('#aF').value,n=+$('#nF').value;return{f:x=>a*Math.pow(x,n),df:x=>a*n*Math.pow(x,n-1)}},
+  read:(x,y,m)=>{const a=+$('#aF').value,n=+$('#nF').value;return `f(x) = ${a===1?'':a}x${sup(n)} → f′(x) = ${poly([{c:a*n,n:n-1}])}<br>Bei x = ${num(x)} ist die Steigung <b>${num(m)}</b>.`}});
+bind('aF',()=>dF.draw());bind('nF',()=>dF.draw());
+
+/* ---------- Stepper ---------- */
+function makeStepper(id,getSteps){
+  const r=$('#'+id),cap=r.querySelector('.cap'),fo=r.querySelector('.formula'),dots=r.querySelector('.dots'),pb=r.querySelector('[data-act=play]');
+  let i=0,timer=null;
+  const stop=()=>{clearTimeout(timer);timer=null;pb.textContent='▶ Abspielen';};
+  function render(){const s=getSteps();i=Math.max(0,Math.min(i,s.length-1));
+    cap.innerHTML=`<b>Schritt ${i+1} von ${s.length}:</b> `+s[i].cap;fo.innerHTML=s[i].html;
+    fo.classList.remove('swap');void fo.offsetWidth;fo.classList.add('swap');
+    dots.innerHTML=s.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('');}
+  function play(){if(timer){stop();return;}pb.textContent='⏸ Stopp';if(i>=getSteps().length-1)i=0;render();
+    const tick=()=>{if(i>=getSteps().length-1){stop();return;}i++;render();timer=setTimeout(tick,1800);};timer=setTimeout(tick,1800);}
+  r.addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;
+    if(a==='play')return play();stop();
+    if(a==='next')i++;if(a==='prev')i--;if(a==='reset')i=0;render();});
+  render();return{reset(){stop();i=0;render();}};
+}
+
+/* x -> 1 */
+makeStepper('stX',()=>[
+  {cap:'Das ist deine Funktion.',html:'f(x) = x'},
+  {cap:'Ein x ist eigentlich <b>x<sup>1</sup></b>. Der Exponent ist nur nicht aufgeschrieben.',html:'f(x) = x<sup class="hl">1</sup>'},
+  {cap:'Potenzregel: Der Exponent 1 springt nach vorne.',html:'f′(x) = <span class="hl fly">1</span> · x<sup>1</sup>'},
+  {cap:'Im Exponenten minus 1: 1 − 1 = 0.',html:'f′(x) = 1 · x<sup class="hl pop">0</sup>'},
+  {cap:'Alles hoch 0 ergibt 1. Also bleibt 1 · 1 = 1.',html:'f′(x) = <span class="hl pop">1</span>'}
+]);
+
+/* Potenz / Faktor */
+function termSteps(a,n){
+  const A=a===1?'':a,pre=a!==1?a+' · ':'',res=poly([{c:a*n,n:n-1}]);
+  return [
+    {cap:'Das ist deine Funktion.',html:`f(x) = ${A}x<sup>${n}</sup>`},
+    {cap:`Schau auf den Exponenten. Er ist <b>${n}</b> und wandert gleich nach vorne.`,html:`f(x) = ${A}x<sup class="hl">${n}</sup>`},
+    {cap:`Die ${n} springt als Faktor <b>vor das x</b>${a!==1?` (die ${a} bleibt dabei einfach stehen)`:''}.`,html:`f′(x) = ${pre}<span class="hl fly">${n}</span>x<sup>${n}</sup>`},
+    {cap:`Im Exponenten rechnest du <b>minus 1</b>: ${n} − 1 = ${n-1}.`,html:`f′(x) = ${pre}${n}x<sup class="hl pop">${n}−1</sup>`},
+    {cap:a!==1?`Jetzt rechnest du aus: ${a} · ${n} = ${a*n}. Fertig!`:'Fertig. So einfach ist die Potenzregel!',html:`f′(x) = <span class="hl pop">${res}</span>`}
+  ];
+}
+const stP=makeStepper('stP',()=>termSteps(1,+$('#nPS').value));
+bind('nPS',()=>stP.reset());
+const stF=makeStepper('stF',()=>termSteps(+$('#aFS').value,+$('#nFS').value));
+bind('aFS',()=>stF.reset());bind('nFS',()=>stF.reset());
+
+/* Summenregel */
+const SUMS=[[{c:2,n:1},{c:1,n:3}],[{c:3,n:2},{c:5,n:1},{c:7,n:0}],[{c:1,n:4},{c:-4,n:2},{c:3,n:1}]];let sumI=0;
+const stS=makeStepper('stS',()=>{
+  const ts=SUMS[sumI],d=deriv(ts);
+  const chips=ts.map((t,i)=>`<span class="chip">${term(t.c,t.n,i===0)}</span>`).join('');
+  const pairs=ts.map((t,i)=>{const dc=t.c*t.n,dn=Math.max(t.n-1,0);
+    return `<div class="pair"><span class="chip">${term(t.c,t.n,true)}</span><span class="ar">→</span><span class="chip ok pop">${dc===0?'0':term(dc,dn,true)}</span></div>`;}).join('');
+  return [
+    {cap:'Das ist deine Funktion mit mehreren Teilen.',html:'f(x) = '+poly(ts)},
+    {cap:'Zerlege die Funktion in ihre einzelnen Teile.',html:chips},
+    {cap:'Leite <b>jedes Teil für sich</b> ab. Nimm dafür die Regeln von oben.',html:pairs},
+    {cap:'Setze die Ableitungen wieder zusammen. Das ist die Ableitung der ganzen Funktion.',html:`f′(x) = <span class="hl pop">${poly(d)}</span>`}
+  ];});
+(function(){const s=$('#sumSel');SUMS.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML='f(x) = '+poly(p);b.onclick=()=>{sumI=i;[...s.children].forEach((x,k)=>x.classList.toggle('sel',k===i));stS.reset();};s.appendChild(b);});s.children[0].classList.add('sel');})();
+
+/* ---------- f und f' ---------- */
+(function(){
+  const F=[
+    {n:'x²',f:x=>x*x,d:x=>2*x,v:{x0:-3,x1:3,y0:-5,y1:10},xr:[-2.8,2.8]},
+    {n:'x³',f:x=>x**3,d:x=>3*x*x,v:{x0:-3,x1:3,y0:-10,y1:14},xr:[-2.4,2.4]},
+    {n:'x³ − 3x',f:x=>x**3-3*x,d:x=>3*x*x-3,v:{x0:-3,x1:3,y0:-6,y1:16},xr:[-2.5,2.5]},
+    {n:'x⁴ − 2x²',f:x=>x**4-2*x*x,d:x=>4*x**3-4*x,v:{x0:-2.5,x1:2.5,y0:-6,y1:18},xr:[-1.8,1.8]}
+  ];let cur=0,px=1,play=false,t=0;
+  const sl=$('#xG'),out=$('#oG'),btn=$('#pG'),sel=$('#gSel');
+  const g=new Graph($('#cvG'),F[0].v);
+  g.draw=()=>{const k=F[cur];g.o=k.v;g.clear();g.axes();g.fn(k.f,'blue',3);g.fn(k.d,'teal',3);
+    const y=k.f(px),m=k.d(px);g.tangent(px,y,m,'accent');
+    g.seg(px,k.v.y0,px,k.v.y1,'muted',1,[4,4]);g.pt(px,y,'blue');g.pt(px,m,'teal');
+    g.txt('f(x)',12,22,'blue');g.txt('f′(x)',12,42,'teal');
+    const dir=m>.05?'steigt ↗ (Steigung positiv). Darum liegt f′ <b>über</b> der x-Achse.':m<-.05?'fällt ↘ (Steigung negativ). Darum liegt f′ <b>unter</b> der x-Achse.':'hat eine <b>waagerechte Tangente</b>. Darum schneidet f′ hier die x-Achse.';
+    out.innerHTML=`Bei x = ${num(px)}: f(x) = ${num(y)} und f′(x) = <b style="color:var(--teal)">${num(m)}</b>. Die Kurve f ${dir}`;};
+  function pick(i){cur=i;sl.min=F[i].xr[0];sl.max=F[i].xr[1];sl.step=.05;px=Math.max(F[i].xr[0],Math.min(F[i].xr[1],px));sl.value=px;[...sel.children].forEach((b,k)=>b.classList.toggle('sel',k===i));g.draw();}
+  F.forEach((k,i)=>{const b=document.createElement('button');b.textContent='f(x) = '+k.n;b.onclick=()=>pick(i);sel.appendChild(b);});
+  sl.oninput=()=>{play=false;btn.textContent='▶ Punkt wandern lassen';px=+sl.value;g.draw();};
+  btn.onclick=()=>{play=!play;btn.textContent=play?'⏸ Stopp':'▶ Punkt wandern lassen';};
+  tickers.push(dt=>{if(!play)return;t+=dt;const [a,b]=F[cur].xr;px=(a+b)/2+(b-a)/2*Math.sin(t*.8);sl.value=px;g.draw();});
+  pick(0);
+})();
+
+/* ---------- Antworten prüfen ---------- */
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
+function parseExpr(s){
+  s=s.toLowerCase().replace(/\s+/g,'').replace(/[−–—]/g,'-').replace(/[·×⋅]/g,'*').replace(/,/g,'.')
+   .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(ch=>SUP.indexOf(ch)).join(''))
+   .replace(/^f['′’`]?\(x\)=/,'');
+  if(!s||!/^[0-9x+\-*().^]+$/.test(s))throw 0;
+  s=s.replace(/(\d|\)|x)(?=x|\()/g,'$1*');
+  s=s.replace(/(x|\d+\.?\d*|\([^()]*\))\^(-?\d+)/g,'Math.pow($1,$2)');
+  if(s.includes('^'))throw 0;
+  const f=new Function('x','return '+s);if(!isFinite(f(1.3)))throw 0;return f;
+}
+const PTS=[-2.3,-1,-.5,.7,1.3,2,3.1];
+const same=(f,g)=>PTS.every(x=>{const a=f(x),b=g(x);return Math.abs(a-b)<1e-6*(1+Math.abs(b));});
+function judge(str,expected,orig){
+  let f;try{f=parseExpr(str);}catch(e){return{st:'parse'};}
+  if(same(f,expected))return{st:'ok'};
+  if(orig&&same(f,orig))return{st:'orig'};
+  return{st:'no'};
+}
+function msgFor(r,hint){
+  if(r.st==='parse')return{ok:false,t:'Das kann ich nicht lesen. Schreib z. B. <code>3x^2 + 2</code>.'};
+  if(r.st==='orig')return{ok:false,t:'Das ist noch die Funktion selbst. Du sollst sie ableiten.'};
+  return{ok:false,t:'Noch nicht ganz. '+(hint||'')};
+}
+
+/* ---------- Fortschritt ---------- */
+const KEY='ableitung-lernseite-v1';let solved=new Set();
+try{solved=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'));}catch(e){}
+let totalMinis=0;
+function updProg(){$('#pgTxt').textContent=`${solved.size} von ${totalMinis} Aufgaben`;$('#pgBar').style.width=(totalMinis?solved.size/totalMinis*100:0)+'%';}
+function saveProg(){try{localStorage.setItem(KEY,JSON.stringify([...solved]));}catch(e){}updProg();}
+
+/* ---------- Mini-Aufgaben ---------- */
+function minis(id,list,hint){
+  const box=$('#m'+id);
+  list.forEach((it,i)=>{
+    totalMinis++;const key=id+i,exp=new Function('x','return '+it.a);
+    const el=document.createElement('div');el.className='mini';
+    el.innerHTML=`<div class="mq">${it.q} <span style="color:var(--muted)">→</span> f′(x) =</div><input class="ans" autocomplete="off" placeholder="Antwort"><button class="pri">Prüfen</button><div class="fb"></div>`;
+    const inp=el.querySelector('input'),fb=el.querySelector('.fb');
+    const mark=()=>{el.classList.add('done');fb.className='fb ok';fb.innerHTML='✅ Richtig!';};
+    if(solved.has(key)){mark();inp.value=it.show||'';}
+    const chk=()=>{const r=judge(inp.value,exp);
+      if(r.st==='ok'){mark();el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');if(!solved.has(key)){solved.add(key);saveProg();}}
+      else{const m=msgFor(r,it.hint||hint);fb.className='fb no';fb.innerHTML='❌ '+m.t;}};
+    el.querySelector('button').onclick=chk;inp.onkeydown=e=>{if(e.key==='Enter')chk();};
+    box.appendChild(el);
+  });
+}
+minis('C',[{q:'f(x) = 7',a:'0',show:'0'},{q:'f(x) = −3',a:'0',show:'0'},{q:'f(x) = 100',a:'0',show:'0'}],'Eine Zahl ohne x wird beim Ableiten zu 0.');
+minis('L',[{q:'f(x) = 5x',a:'5',show:'5'},{q:'f(x) = −2x',a:'-2',show:'-2'},{q:'f(x) = 12x',a:'12',show:'12'}],'Bei ax bleibt nur die Zahl vor dem x übrig.');
+minis('X',[{q:'f(x) = x',a:'1',show:'1'},{q:'f(x) = x + 7',a:'1',show:'1',hint:'x wird zu 1, die 7 wird zu 0.'},{q:'f(x) = −x',a:'-1',show:'-1',hint:'Vor dem x steht ein unsichtbares −1.'}],'Ein einzelnes x wird zur 1.');
+minis('P',[{q:'f(x) = x<sup>2</sup>',a:'2*x',show:'2x'},{q:'f(x) = x<sup>3</sup>',a:'3*x*x',show:'3x^2'},{q:'f(x) = x<sup>5</sup>',a:'5*Math.pow(x,4)',show:'5x^4'},{q:'f(x) = x<sup>10</sup>',a:'10*Math.pow(x,9)',show:'10x^9'}],'Exponent nach vorne, im Exponenten minus 1.');
+minis('F',[{q:'f(x) = 3x<sup>2</sup>',a:'6*x',show:'6x'},{q:'f(x) = 5x<sup>3</sup>',a:'15*x*x',show:'15x^2'},{q:'f(x) = 2x<sup>4</sup>',a:'8*Math.pow(x,3)',show:'8x^3'},{q:'f(x) = 10x<sup>2</sup>',a:'20*x',show:'20x'}],'Der Faktor bleibt. Multipliziere ihn mit dem Exponenten, dann Exponent minus 1.');
+minis('S',[{q:'f(x) = 2x + x<sup>3</sup>',a:'2+3*x*x',show:'2+3x^2'},{q:'f(x) = x<sup>2</sup> + 5x + 9',a:'2*x+5',show:'2x+5'},{q:'f(x) = 4x<sup>3</sup> + x<sup>2</sup> − x',a:'12*x*x+2*x-1',show:'12x^2+2x-1'}],'Leite jeden Teil einzeln ab und setze sie wieder zusammen.');
+updProg();
+
+/* ---------- Übungsmodus ---------- */
+(function(){
+  let level='1',task=null,ok=0,tries=0,streak=0,tipShown=false;
+  function gen(l){
+    if(l==='mix')l=String(RN(1,4));
+    if(l==='1'){const k=RN(0,2);
+      if(k===0){let c=RN(-9,15);if(c===0)c=7;return{ts:[{c,n:0}],hint:'Eine Zahl ohne x wird beim Ableiten zu 0.'};}
+      if(k===1){const c=RN(2,9)*(Math.random()<.3?-1:1);return{ts:[{c,n:1}],hint:'Bei ax bleibt nur die Zahl vor dem x übrig.'};}
+      return{ts:[{c:1,n:1}],hint:'Ein einzelnes x wird zur 1.'};}
+    if(l==='2')return{ts:[{c:1,n:RN(2,7)}],hint:'Exponent nach vorne, im Exponenten minus 1.'};
+    if(l==='3')return{ts:[{c:RN(2,9)*(Math.random()<.2?-1:1),n:RN(2,5)}],hint:'Der Faktor bleibt. Multipliziere ihn mit dem Exponenten, dann Exponent minus 1.'};
+    const k=RN(2,3),ex=[4,3,2,1,0].sort(()=>Math.random()-.5).slice(0,k).sort((a,b)=>b-a);
+    return{ts:ex.map((n,i)=>({c:(i>0&&Math.random()<.4?-1:1)*RN(1,8),n})),hint:'Leite jeden Teil einzeln ab und setze sie wieder zusammen.'};
+  }
+  function explain(ts){return ts.map(t=>{
+    if(t.n===0)return `<div>${term(t.c,0,true)} → <b>0</b> (Zahl ohne x)</div>`;
+    if(t.n===1)return `<div>${term(t.c,1,true)} → <b>${num(t.c)}</b></div>`;
+    return `<div>${term(t.c,t.n,true)} → ${t.c===1?'':num(t.c)+' · '}${t.n} · x<sup>${t.n}−1</sup> = <b>${poly([{c:t.c*t.n,n:t.n-1}])}</b></div>`;}).join('');}
+  const qf=$('#qf'),qin=$('#qin'),fb=$('#qfb'),ex=$('#qexp');
+  function stats(){$('#stOk').textContent=ok;$('#stTry').textContent=tries;$('#stStreak').textContent=streak;}
+  function next(){task=gen(level);tipShown=false;qf.innerHTML='f(x) = '+poly(task.ts);qin.value='';fb.textContent='';fb.className='fb';ex.innerHTML='';qin.focus({preventScroll:true});}
+  function done(){fb.className='fb ok';fb.innerHTML='✅ Richtig! Super gemacht.';ex.innerHTML=explain(task.ts);qf.classList.remove('pulse');void qf.offsetWidth;qf.classList.add('pulse');}
+  $('#qchk').onclick=()=>{
+    if(ex.innerHTML&&fb.classList.contains('ok'))return next();
+    const exp=x=>evalP(deriv(task.ts),x),orig=x=>evalP(task.ts,x);
+    const r=judge(qin.value,exp,orig);tries++;
+    if(r.st==='ok'){ok++;streak++;done();}
+    else{streak=0;const m=msgFor(r,tipShown?task.hint:'');fb.className='fb no';fb.innerHTML='❌ '+m.t;}
+    stats();};
+  qin.onkeydown=e=>{if(e.key==='Enter')$('#qchk').click();};
+  $('#qhint').onclick=()=>{tipShown=true;fb.className='fb';fb.innerHTML='💡 '+task.hint;};
+  $('#qsol').onclick=()=>{streak=0;stats();fb.className='fb';fb.innerHTML='Lösung: f′(x) = <b>'+poly(deriv(task.ts))+'</b>';ex.innerHTML=explain(task.ts);};
+  $('#qnext').onclick=next;
+  $('#lvSel').onclick=e=>{const l=e.target.dataset.l;if(!l)return;level=l;[...$('#lvSel').children].forEach(b=>b.classList.toggle('sel',b.dataset.l===l));next();};
+  next();stats();
+})();
+
+/* ---------- Fehler-Karten ---------- */
+document.querySelectorAll('.err').forEach(e=>{e.onclick=()=>e.classList.toggle('open');e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();e.classList.toggle('open');}};});
+
+/* ---------- Navigation hervorheben ---------- */
+(function(){
+  const links=[...document.querySelectorAll('#nav a')];
+  const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){links.forEach(a=>a.classList.toggle('act',a.getAttribute('href')==='#'+en.target.id));}});},{rootMargin:'-30% 0px -60% 0px'});
+  document.querySelectorAll('main section').forEach(s=>io.observe(s));
+})();
+</script>
+</body>
+</html>
